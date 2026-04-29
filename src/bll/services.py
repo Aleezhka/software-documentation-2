@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List
 from datetime import datetime
 from src.dal.interfaces import IDataRepository
 from src.dal.models import Specialization, Course, Week, Instructor, Review
@@ -15,7 +15,6 @@ class CourseraService:
         if not raw_rows:
             return
 
-        # Кеш для всіх сутностей, щоб уникати дублікатів
         specs_cache = {}
         courses_cache = {}
         instructors_cache = {}
@@ -81,3 +80,19 @@ class CourseraService:
 
         self._repository.save_entities(entities_to_save)
         print("🚀 Бізнес-логіка: Обробка завершена.")
+
+    def get_specialization_by_id(self, spec_id: int) -> Specialization:
+        return self._repository.get_specialization_by_id(spec_id)
+
+    def create_specialization(self, title: str, rating: float):
+        if float(rating) < 0 or float(rating) > 5:
+            raise ValueError("Рейтинг має бути від 0 до 5")
+        self._repository.add_specialization(title, rating)
+
+    def update_specialization(self, spec_id: int, title: str, rating: float):
+        if float(rating) < 0 or float(rating) > 5:
+            raise ValueError("Рейтинг має бути від 0 до 5")
+        self._repository.update_specialization(spec_id, title, rating)
+
+    def delete_specialization(self, spec_id: int):
+        self._repository.delete_specialization(spec_id)

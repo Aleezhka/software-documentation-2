@@ -39,6 +39,7 @@ class SqlAlchemyRepository(IDataRepository):
     def get_all_specializations(self) -> List[Specialization]:
         session = self.Session()
         specs = session.query(Specialization).all()
+        session.expunge_all() 
         session.close()
         return specs
 
@@ -46,3 +47,50 @@ class SqlAlchemyRepository(IDataRepository):
         Base.metadata.drop_all(self.engine)
         Base.metadata.create_all(self.engine)
         print("🧹 Базу даних очищено.")
+
+    def get_specialization_by_id(self, spec_id: int) -> Specialization:
+        session = self.Session()
+        spec = session.query(Specialization).filter_by(id=spec_id).first()
+        if spec:
+            session.expunge(spec)
+        session.close()
+        return spec
+
+    def add_specialization(self, title: str, rating: float) -> None:
+        session = self.Session()
+        try:
+            new_spec = Specialization(title=title, rating=rating)
+            session.add(new_spec)
+            session.commit()
+        except Exception as e:
+            session.rollback()
+            print(f"❌ Помилка додавання: {e}")
+        finally:
+            session.close()
+
+    def update_specialization(self, spec_id: int, title: str, rating: float) -> None:
+        session = self.Session()
+        try:
+            spec = session.query(Specialization).filter_by(id=spec_id).first()
+            if spec:
+                spec.title = title
+                spec.rating = rating
+                session.commit()
+        except Exception as e:
+            session.rollback()
+            print(f"❌ Помилка оновлення: {e}")
+        finally:
+            session.close()
+
+    def delete_specialization(self, spec_id: int) -> None:
+        session = self.Session()
+        try:
+            spec = session.query(Specialization).filter_by(id=spec_id).first()
+            if spec:
+                session.delete(spec)
+                session.commit()
+        except Exception as e:
+            session.rollback()
+            print(f"❌ Помилка видалення: {e}")
+        finally:
+            session.close()
