@@ -2,10 +2,13 @@ from typing import List, Optional
 from datetime import datetime
 from src.dal.interfaces import IDataRepository
 from src.dal.models import Specialization, Course, Week, Instructor, Review
+from src.core.strategy import IOutputStrategy, ConsoleOutputStrategy
 
 class CourseraService:
-    def __init__(self, repository: IDataRepository):
+    def __init__(self, repository: IDataRepository, output_strategy: IOutputStrategy = None):
         self._repository = repository
+        # Якщо стратегію не передали, за замовчуванням використовуємо консоль
+        self._output_strategy = output_strategy or ConsoleOutputStrategy()
 
     def get_all_specializations(self) -> List[Specialization]:
         return self._repository.get_all_specializations()
@@ -13,6 +16,7 @@ class CourseraService:
     def import_data_from_csv(self, file_path: str):
         raw_rows = self._repository.read_raw_data_from_csv(file_path)
         if not raw_rows:
+            self._output_strategy.output("❌ Немає даних для обробки або файл не знайдено.")
             return
 
         # Кеш для всіх сутностей, щоб уникати дублікатів
@@ -22,15 +26,18 @@ class CourseraService:
         weeks_cache = {}
         entities_to_save = []
 
-        print(f"🔄 Початок обробки {len(raw_rows)} рядків...")
+        self._output_strategy.output(f"🔄 Початок обробки {len(raw_rows)} рядків...")
 
-        for row in raw_rows:
+        for i, row in enumerate(raw_rows):
             # 1. Specialization
             spec_title = row['spec_title']
             if spec_title not in specs_cache:
                 spec = Specialization(title=spec_title, rating=float(row['spec_rating']))
                 specs_cache[spec_title] = spec
                 entities_to_save.append(spec)
+                # Використовуємо стратегію для логування подій парсингу
+                self._output_strategy.output(f"[Рядок {i+1}] Знайдена нова спеціалізація: {spec_title}")
+
             current_spec = specs_cache[spec_title]
 
             # 2. Instructor
@@ -55,6 +62,7 @@ class CourseraService:
                 )
                 courses_cache[course_key] = course
                 entities_to_save.append(course)
+
             current_course = courses_cache[course_key]
 
             # 4. Week
@@ -80,4 +88,23 @@ class CourseraService:
             entities_to_save.append(review)
 
         self._repository.save_entities(entities_to_save)
-        print("🚀 Бізнес-логіка: Обробка завершена.")
+        self._output_strategy.output("🚀 Бізнес-логіка: Обробка та збереження завершено.")
+
+    def get_specialization_by_id(self, spec_id: int) -> Specialization:
+        return self._repository.get_specialization_by_id(spec_id)
+
+    def create_specialization(self, title: str, rating: float):
+        if float(rating) < 0 or float(rating) > 5:
+            raise ValueError("Рейтинг має бути від 0 до 5")
+        self._repository.add_specialization(title, rating)
+        self._output_strategy.output(f"Створено нову спеціалізацію вручну: {title}")
+
+    def update_specialization(self, spec_id: int, title: str, rating: float):
+        if float(rating) < 0 or float(rating) > 5:
+            raise ValueError("Рейтинг має бути від 0 до 5")
+        self._repository.update_specialization(spec_id, title, rating)
+        self._output_strategy.output(f"Оновлено спеціалізацію ID={spec_id}")
+
+    def delete_specialization(self, spec_id: int):
+        self._repository.delete_specialization(spec_id)
+        self._output_strategy.output(f"Видалено спеціалізацію ID={spec_id}")
