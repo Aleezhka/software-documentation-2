@@ -2,3 +2,4 @@ sqlalchemy==2.0.23
 faker==21.0.0
 python-dotenv==1.0.0
 Flask==3.0.0
+kafka-python==2.0.2
