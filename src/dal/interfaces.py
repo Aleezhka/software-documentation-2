@@ -17,3 +17,19 @@ class IDataRepository(ABC):
     @abstractmethod
     def clear_database(self) -> None:
         pass
+
+    @abstractmethod
+    def get_specialization_by_id(self, spec_id: int) -> Any:
+        pass
+
+    @abstractmethod
+    def add_specialization(self, title: str, rating: float) -> None:
+        pass
+
+    @abstractmethod
+    def update_specialization(self, spec_id: int, title: str, rating: float) -> None:
+        pass
+
+    @abstractmethod
+    def delete_specialization(self, spec_id: int) -> None:
+        pass
